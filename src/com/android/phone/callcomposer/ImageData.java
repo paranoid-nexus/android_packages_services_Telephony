@@ -19,6 +19,7 @@ package com.android.phone.callcomposer;
 public class ImageData {
     private final byte[] mImageBytes;
     private final String mMimeType;
+
     private String mId;
 
     public ImageData(byte[] imageBytes, String mimeType, String id) {
@@ -37,5 +38,9 @@ public class ImageData {
 
     public String getId() {
         return mId;
+    }
+
+    public void setId(String id) {
+        mId = id;
     }
 }
