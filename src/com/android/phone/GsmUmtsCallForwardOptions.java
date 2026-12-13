@@ -28,11 +28,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 // QTI_END: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
 import android.database.Cursor;
-// QTI_BEGIN: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
-import android.net.ConnectivityManager;
-// QTI_END: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
+import android.net.Uri;
 // QTI_BEGIN: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
-import android.net.Network;
 import android.net.NetworkCapabilities;
 // QTI_END: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
 // QTI_BEGIN: 2021-11-29: Telephony: Revert " Revert "Support standalone Call Forwarding ..."
@@ -446,14 +443,15 @@ public class GsmUmtsCallForwardOptions extends TimeConsumingPreferenceActivity
 // QTI_BEGIN: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
                 Log.d(LOG_TAG, "Mobile data is not available");
                 String title = (String)this.getResources().getText(R.string.no_mobile_data);
-                String message = (String)this.getResources()
-                        .getText(R.string.cf_setting_mobile_data_off_alert);
+                String message = (String)this.getResources().getText(
+                        mIsUtAllowedWhenWifiOn ? R.string.cf_setting_mobile_data_off_alert
+                                               : R.string.cf_setting_mobile_data_alert);
                 showAlertDialog(title, message);
                 return;
             }
             if (!mIsUtAllowedWhenWifiOn) {
                 // check network capabilities
-                NetworkCapabilities caps = getNetworkCapabilities();
+                NetworkCapabilities caps = QtiPhoneUtilsHelper.getNetworkCapabilities(mPhone);
                 if (caps == null) {
                     Log.d(LOG_TAG, "Can not get network capabilities!");
                     String title = (String)this.getResources()
@@ -506,28 +504,6 @@ public class GsmUmtsCallForwardOptions extends TimeConsumingPreferenceActivity
         }
         finish();
         return;
-    }
-
-// QTI_END: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
-// QTI_BEGIN: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
-    private NetworkCapabilities getNetworkCapabilities() {
-// QTI_END: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
-// QTI_BEGIN: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
-        ConnectivityManager cm = (ConnectivityManager) getSystemService(
-                Context.CONNECTIVITY_SERVICE);
-// QTI_END: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
-// QTI_BEGIN: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
-        if (cm == null) {
-            return null;
-// QTI_END: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
-// QTI_BEGIN: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
-        }
-// QTI_END: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
-// QTI_BEGIN: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
-        Network activeNetwork = cm.getActiveNetwork();
-        return cm.getNetworkCapabilities(activeNetwork);
-// QTI_END: 2024-03-18: Telephony: Allow to query CF from UI when Wi-Fi is on
-// QTI_BEGIN: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
     }
 
 // QTI_END: 2018-04-09: Telephony: IMS: Add data check for UT supplementary service of CallForwarding
@@ -722,6 +698,19 @@ public class GsmUmtsCallForwardOptions extends TimeConsumingPreferenceActivity
             Log.d(LOG_TAG, "onActivityResult: contact picker result not OK.");
             return;
         }
+
+        if (data == null) {
+            Log.w(LOG_TAG, "onActivityResult: data is null");
+            return;
+        }
+
+        Uri contactUri = data.getData();
+        if (contactUri == null) {
+            Log.w(LOG_TAG, "onActivityResult: contactUri is null");
+            return;
+        }
+        ContactPermissionUtils.checkContactUriPermission(getCurrentCaller(), contactUri);
+
         Cursor cursor = null;
         try {
             // check if the URI returned by the user belongs to the user
